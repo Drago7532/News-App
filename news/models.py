@@ -12,16 +12,63 @@ ROLE_CHOICES = (
 )
 
 class Publisher(models.Model):
+    """
+    Represents a news publisher/organization.
+
+    A publisher may employ multiple journalists and editors, and can produce
+    both articles and newsletters.
+
+    Attributes:
+        name (str): The name of the publisher.
+        journalists (ManyToManyField): Journalists associated with this publisher.
+        editors (ManyToManyField): Editors responsible for approving content.
+        description (str): Optional description or profile about the publisher.
+    """
     name = models.CharField(max_length=255)
-    journalists = models.ManyToManyField('CustomUser', blank=True, related_name='publishers_journalists')
+    journalists = models.ManyToManyField(
+        'CustomUser',
+        blank=True,
+        related_name='publishers_journalists')
     editors = models.ManyToManyField('CustomUser', blank=True, related_name='editor_publisher')
     description = models.TextField(blank=True, null=True)
 
     def __str__(self):
+        """
+        Returns the string representation of the publisher.
+
+        Returns:
+            str: The name of the publisher.
+        """
         return self.name
 
 
 class CustomUser(AbstractUser):
+    """
+    Custom user model extending Django's AbstractUser.
+
+    Adds role-based functionality and additional relationship fields depending
+    on whether the user is a reader, journalist, or editor.
+
+    Roles:
+        - reader: Can subscribe to publishers and journalists.
+        - journalist: Can publish articles and newsletters.
+        - editor: Approves content for publishers.
+
+    Attributes:
+        role (str): The user's role (reader/editor/journalist).
+
+        subscribed_publishers (ManyToManyField):
+            Publishers the reader is subscribed to.
+
+        subscribed_journalists (ManyToManyField):
+            Journalists the reader follows.
+
+        published_articles (ManyToManyField):
+            Articles authored by the journalist.
+
+        published_newsletters (ManyToManyField):
+            Newsletters authored by the journalist.
+    """
     role = models.CharField(max_length=20, choices=ROLE_CHOICES)
 
     # Fields for Readers
@@ -33,6 +80,17 @@ class CustomUser(AbstractUser):
     published_newsletters = models.ManyToManyField('Newsletter', blank=True, related_name='journalist_newsletters')
 
     def save(self, *args, **kwargs):
+        """
+        Saves the user instance and enforces role-based data consistency.
+
+        Ensures:
+            - Readers cannot have published content.
+            - Journalists cannot have subscription relationships.
+
+        Args:
+            *args: Positional arguments passed to the superclass save().
+            **kwargs: Keyword arguments passed to the superclass save().
+        """
         # Save first to ensure the object has an ID
         super().save(*args, **kwargs)
 
@@ -47,6 +105,22 @@ class CustomUser(AbstractUser):
 
 
 class Article(models.Model):
+    """
+        Represents an article written by a journalist and published by a publisher.
+
+        Articles must be approved by an editor before appearing in public feeds
+        and subscription views.
+
+        Attributes:
+            title (str): The headline of the article.
+            content (str): Full article body text.
+            created_at (datetime): Timestamp when the article was created.
+            updated_at (datetime): Timestamp when the article was last updated.
+            approved_by_editor (bool): Whether an editor has approved the article.
+            publisher (Publisher): The publisher responsible for the article.
+            author (CustomUser): The journalist who wrote the article.
+        """
+
     title = models.CharField(max_length=255)
     content = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
@@ -56,10 +130,29 @@ class Article(models.Model):
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='articles_authored')
 
     def __str__(self):
+        """
+        Returns the string representation of the article.
+
+        Returns:
+            str: The article title.
+        """
         return self.title
 
 
 class Newsletter(models.Model):
+    """
+    Represents a newsletter written by a journalist for a publisher.
+
+    Newsletters also require editor approval before being visible to users.
+
+    Attributes:
+        title (str): The title of the newsletter.
+        content (str): Newsletter content text.
+        created_at (datetime): When the newsletter was created.
+        publisher (Publisher): Publisher responsible for the newsletter.
+        author (CustomUser): Journalist who authored the newsletter.
+        approved_by_editor (bool): Whether the newsletter has been approved.
+    """
     title = models.CharField(max_length=255)
     content = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
@@ -68,4 +161,10 @@ class Newsletter(models.Model):
     approved_by_editor = models.BooleanField(default=False)
 
     def __str__(self):
+        """
+        Returns the string representation of the newsletter.
+
+        Returns:
+            str: The newsletter title.
+        """
         return self.title
