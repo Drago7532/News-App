@@ -78,6 +78,7 @@ def dashboard(request):
     return render(request, 'news/dashboard.html', context)
 
 
+# Display on homepage
 def public_articles(request):
     articles = Article.objects.filter(approved_by_editor=True)
 
@@ -91,10 +92,12 @@ def public_articles(request):
     })
 
 
+# After clicking "All Newsletters"
 def all_newsletters(request):
     newsletters = Newsletter.objects.filter(approved_by_editor=True)
     return render(request, 'news/all_newsletters.html', {'newsletters': newsletters})
 
+# After clicking "All articles"
 def all_articles(request):
     articles = Article.objects.filter(approved_by_editor=True)
     return render(request, 'news/all_articles.html', {"articles": articles})

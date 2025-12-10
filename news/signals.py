@@ -19,7 +19,7 @@ def cache_previous_article_state(sender, instance, **kwargs):
 @receiver(post_save, sender=Article)
 def article_approved_handler(sender, instance, created, **kwargs):
     """
-    Fires ONLY when article changes from NOT approved -> approved.
+    Fires ONLY when article changes from NOT approved to approved.
     """
 
     # Only trigger when approval state changes
